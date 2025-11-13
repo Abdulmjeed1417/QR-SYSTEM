@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>نظام توليد رموز QR</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- مكتبة توليد QR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        :root {
+            --primary-deep: #063620;
+            --primary-dark: #0b7d4f;
+            --primary-mid: #1a9c5f;
+            --primary-light: #8dc63f;
+            --gold: #c99a2e;
+            --card-bg: #ffffff;
+            --text-main: #222;
+            --muted: #777;
+            --radius-lg: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            /* تدرج لوني أغنى بالهوية (أخضر + ذهبي) */
+            background:
+                radial-gradient(circle at top left, rgba(255,255,255,0.12) 0, transparent 55%),
+                linear-gradient(135deg,
+                    var(--primary-deep) 0%,
+                    var(--primary-dark) 22%,
+                    var(--primary-mid) 45%,
+                    var(--primary-light) 68%,
+                    var(--gold) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .wrapper {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 24px 12px 40px;
+        }
+
+        .app-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.22);
+            width: 100%;
+            max-width: 980px;
+            padding: 20px 22px;
+            border-top: 4px solid var(--gold);
+        }
+
+        /* الهيدر مع شعار الجمعية */
+        header {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-header {
+            width: 70px;
+            height: 70px;
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+            padding: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-header img {
+            max-width: 100%;
+            max-height: 100%;
+            display: block;
+        }
+
+        header h1 {
+            font-size: 20px;
+            margin: 0 0 4px;
+        }
+
+        header p {
+            margin: 0;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .version-badge {
+            display: inline-block;
+            margin-top: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(11, 125, 79, 0.08);
+            color: var(--primary-dark);
+            font-size: 11px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            margin: 14px 0 12px;
+            flex-wrap: wrap;
+        }
+
+        .nav-tabs button {
+            flex: 1;
+            border: none;
+            padding: 8px 10px;
+            border-radius: 999px;
+            background: #f2f2f2;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .nav-tabs button.active {
+            background: linear-gradient(135deg, var(--primary-dark), var(--gold));
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .nav-tabs button:hover {
+            transform: translateY(-1px);
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        label {
+            font-size: 13px;
+            margin-bottom: 4px;
+            display: block;
+        }
+
+        input[type="url"],
+        select {
+            width: 100%;
+            padding: 9px 10px;
+            border-radius: 10px;
+            border: 1px solid #ccc;
+            font-size: 13px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .col {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 10px;
+            padding: 9px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-dark), var(--gold));
+            color: #fff;
+        }
+
+        .btn-secondary {
+            background: #f2f2f2;
+            color: #333;
+        }
+
+        .btn-sm {
+            padding: 5px 8px;
+            font-size: 11px;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #qrcode {
+            margin-top: 12px;
+            text-align: center;
+        }
+
+        #qrcode img, #qrcode canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .hint {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th, td {
+            border-bottom: 1px solid #eee;
+            padding: 6px 4px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #fafafa;
+            font-weight: 600;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 3px 6px;
+            border-radius: 999px;
+            font-size: 11px;
+        }
+
+        .tag-active {
+            background: rgba(11, 125, 79, 0.1);
+            color: var(--primary-dark);
+        }
+
+        .tag-expired {
+            background: rgba(200, 0, 0, 0.08);
+            color: #b40000;
+        }
+
+        .badge {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: #f0f0f0;
+            display: inline-block;
+        }
+
+        .table-container {
+            max-height: 350px;
+            overflow: auto;
+            border-radius: 10px;
+            border: 1px solid #eee;
+        }
+
+        .page-title {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .backup-box {
+            border-radius: 12px;
+            border: 1px dashed #ccc;
+            padding: 12px;
+            font-size: 13px;
+            background: #fafafa;
+        }
+
+        .backup-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        input[type="file"] {
+            font-size: 12px;
+        }
+
+        .about-section p {
+            font-size: 13px;
+            margin: 6px 0;
+            line-height: 1.7;
+        }
+
+        .about-section ul {
+            margin: 6px 0 10px;
+            padding-right: 20px;
+            font-size: 13px;
+        }
+
+        .about-section li {
+            margin-bottom: 4px;
+        }
+
+        /* ===== الفوتر مع الشعار بجانب النص ===== */
+        footer {
+            text-align: center;
+            color: #f0f0f0;
+            font-size: 12px;
+            padding: 8px 10px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .footer-logo-img {
+            height: 28px;
+            width: auto;
+            background: rgba(255,255,255,0.95);
+            border-radius: 6px;
+            padding: 2px 4px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+        }
+
+        @media (max-width: 640px) {
+            .app-card {
+                padding: 14px 12px;
+            }
+            header h1 {
+                font-size: 17px;
+            }
+            .nav-tabs button {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="app-card">
+        <header>
+            <!-- شعار جمعية البر: احفظ الصورة باسم bir-logo.png بجانب الملف أو عدّل المسار -->
+            <div class="logo-header">
+                <img src="https://i.postimg.cc/SRZfPMrK/bir-logo.png" alt="شعار جمعية البر بالمدينة المنورة">
+            </div>
+            <div>
+                <h1>نظام توليد وحفظ أكواد QR</h1>
+                <p>نظامQR</p>
+                <span id="appVersion" class="version-badge"></span>
+            </div>
+        </header>
+
+        <div class="nav-tabs">
+            <button class="active" data-page="page-generate">توليد كود</button>
+            <button data-page="page-history">سجل الأكواد</button>
+            <button data-page="page-backup">النسخ الاحتياطي / الاسترداد</button>
+            <button data-page="page-about">حول البرنامج</button>
+        </div>
+
+        <!-- صفحة التوليد -->
+        <section id="page-generate" class="page active">
+            <div class="page-title">توليد كود QR جديد</div>
+
+            <div class="row">
+                <div class="col">
+                    <label for="urlInput">الرابط:</label>
+                    <input id="urlInput" type="url" placeholder="https://example.com">
+                </div>
+                <div class="col" style="max-width: 230px;">
+                    <label for="validitySelect">مدة صلاحية الكود:</label>
+                    <select id="validitySelect">
+                        <option value="infinite">غير محدد (مدى غير منتهٍ)</option>
+                        <option value="5">5 أيام</option>
+                        <option value="10">10 أيام</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row" style="margin-bottom: 6px; gap:8px; flex-wrap:wrap;">
+                <div class="col" style="min-width:200px;">
+                    <button class="btn btn-primary" id="btnGenerate">توليد كود QR</button>
+                </div>
+                <div class="col" style="min-width:200px; display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+                    <button class="btn btn-secondary" id="btnDownloadQR" disabled>تحميل صورة الكود</button>
+                    <button class="btn btn-secondary" id="btnSaveRecord" disabled>حفظ هذا الكود في السجل</button>
+                </div>
+            </div>
+
+            <div id="qrcode"></div>
+            <p class="hint">
+<br>-_-
+            </p>
+        </section>
+
+        <!-- صفحة السجل -->
+        <section id="page-history" class="page">
+            <div class="page-title">
+                سجل الأكواد المحفوظة
+            </div>
+            <div style="margin-bottom: 8px; display:flex; gap:8px; justify-content: space-between; flex-wrap:wrap;">
+                <span style="font-size: 12px; color: var(--muted);">
+                    يتم حفظ البيانات محلياً في المتصفح (LocalStorage) ولا تغادر جهازك.
+                </span>
+                <button class="btn btn-sm btn-secondary" id="btnClearAll">تفريغ السجل بالكامل</button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>الكود</th>
+                        <th>الرابط</th>
+                        <th>التاريخ والوقت</th>
+                        <th>المدة</th>
+                        <th>الحالة</th>
+                        <th>إجراءات</th>
+                    </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                    <!-- يعبأ ديناميكياً -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- صفحة النسخ الاحتياطي -->
+        <section id="page-backup" class="page">
+            <div class="page-title">النسخ الاحتياطي والاسترداد (JSON)</div>
+
+            <div class="backup-box">
+                <strong>نسخ احتياطي:</strong>
+                <p style="margin:4px 0 8px;font-size:12px;">
+                    تصدير جميع الأكواد المحفوظة إلى ملف <code>.json</code> يمكن تخزينه في أي مكان آمن.
+                </p>
+                <button class="btn btn-primary" id="btnExportJson">تصدير كملف JSON</button>
+
+                <hr style="margin:12px 0; border:none; border-top:1px dashed #ddd;">
+
+                <strong>استرداد:</strong>
+                <p style="margin:4px 0 4px;font-size:12px;">
+                    استعادة السجل من ملف JSON تم تصديره سابقاً (سيتم دمج البيانات مع السجل الحالي).
+                </p>
+                <div class="backup-row">
+                    <input type="file" id="importFile" accept="application/json">
+                    <button class="btn btn-secondary btn-sm" id="btnImportJson">استرداد البيانات</button>
+                </div>
+                <p class="hint" style="margin-top:8px; text-align:right;">
+                    يُنصح بأخذ نسخة احتياطية دورية عند استخدام النظام في الأقسام المختلفة.
+                </p>
+            </div>
+        </section>
+
+        <!-- صفحة حول البرنامج -->
+        <section id="page-about" class="page">
+            <div class="page-title">حول البرنامج</div>
+            <div class="about-section">
+                <p>
+                    هذا النظام تم تصميمه لخدمة أقسام <strong>جمعية البر بالمدينة المنورة</strong> في إدارة الروابط
+                    وأكواد الاستجابة السريعة (QR) بطريقة منظمة وآمنة، مع الحفاظ على بساطة التشغيل من خلال المتصفح فقط.
+                </p>
+
+                <p><strong>أهم الوظائف:</strong></p>
+                <ul>
+                    <li>توليد أكواد QR لأي رابط داخلي أو خارجي تستخدمه الجمعية.</li>
+                    <li>تحديد مدة صلاحية منطقية للكود (5 أيام، 10 أيام، أو غير محدد).</li>
+                    <li>حفظ سجل كامل لكل كود تم توليده: الرابط، التاريخ، الوقت، مدة الصلاحية، وحالة الكود (ساري / منتهي).</li>
+                    <li>نسخ احتياطي لقاعدة البيانات على شكل ملف JSON يمكن تخزينه في الأجهزة أو الخوادم الداخلية.</li>
+                    <li>استرداد السجل من ملفات JSON سابقة ودمجها مع السجل الحالي.</li>
+                    <li>تحميل صورة الكود مباشرة كملف PNG لاستخدامها في التصاميم، النماذج، أو الطباعة.</li>
+                </ul>
+
+                <p><strong>طريقة عمل الصلاحية:</strong></p>
+                <ul>
+                    <li>النظام يحسب تاريخ الانتهاء بناءً على تاريخ ووقت إنشاء الكود.</li>
+                    <li>في صفحة السجل يظهر لكل كود حالة "ساري" أو "منتهي" حسب التاريخ الحالي.</li>
+                    <li>فتح الرابط من كود منتهي يتطلب تأكيد من المستخدم (تنبيه تحذيري).</li>
+                    <li>الصلاحية هنا منطقية داخل النظام فقط؛ الرابط نفسه يبقى يعمل مالم يتم إلغاءه من الجهة المالكة للرابط.</li>
+                </ul>
+
+                <p><strong>التخزين وحماية البيانات:</strong></p>
+                <ul>
+                    <li>جميع البيانات يتم تخزينها محلياً داخل متصفح الجهاز باستخدام <code>LocalStorage</code>.</li>
+                    <li>لا يتم إرسال أي بيانات إلى خادم خارجي من خلال هذا الملف.</li>
+                    <li>يمكن نقل السجل بين الأجهزة عن طريق تصدير ملف JSON واستيراده في جهاز آخر.</li>
+                </ul>
+
+                <p><strong>مجالات الاستخدام داخل الجمعية:</strong></p>
+                <ul>
+                    <li>ربط النماذج الإلكترونية (استبيانات، طلبات دعم، نماذج تسجيل) بأكواد QR للطباعة أو العرض.</li>
+                    <li>استخدام الأكواد في الفعاليات، الحملات التسويقية، واللوحات الإرشادية.</li>
+                    <li>تتبع الروابط الداخلية بين الأقسام (مثل أنظمة الأرشفة، الموارد البشرية، المتبرعين).</li>
+                </ul>
+
+                <p>
+                    <strong>الإصدار الحالي للبرنامج:</strong>
+                    <span id="appVersionInline" style="font-weight:bold;"></span>
+                </p>
+
+                <p style="font-size:12px; color:var(--muted);">
+                    يمكن تطوير البرنامج لاحقاً لربطه بقاعدة بيانات مركزية وخادم داخلي،
+                    مع نظام صلاحيات للمستخدمين وتقارير تفصيلية عن الاستخدام.
+                </p>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<footer>
+    <span>جميع الحقوق محفوظة©</span>
+    <img src="https://i.postimg.cc/4NzZYHc0/Chat-GPT-Image-28-2025-11-26-39.png" alt="شعار مؤسس البرنامج " class="footer-logo-img">
+</footer>
+
+<script>
+    // ----- رقم الإصدار -----
+    const APP_VERSION = '1.0.0';
+    document.getElementById('appVersion').textContent = 'الإصدار ' + APP_VERSION;
+    const appVersionInline = document.getElementById('appVersionInline');
+    if (appVersionInline) appVersionInline.textContent = APP_VERSION;
+
+    // ----- ثوابت -----
+    const STORAGE_KEY = 'qr_records_v1';
+
+    // ----- تنقّل الصفحات -----
+    const tabButtons = document.querySelectorAll('.nav-tabs button');
+    const pages = document.querySelectorAll('.page');
+
+    tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetId = btn.getAttribute('data-page');
+
+            tabButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            pages.forEach(p => {
+                p.classList.toggle('active', p.id === targetId);
+            });
+
+            if (targetId === 'page-history') {
+                renderHistory();
+            }
+        });
+    });
+
+    // ----- توليد QR -----
+    let lastGenerated = null;
+
+    const qrcodeContainer = document.getElementById('qrcode');
+    const urlInput = document.getElementById('urlInput');
+    const validitySelect = document.getElementById('validitySelect');
+    const btnGenerate = document.getElementById('btnGenerate');
+    const btnSaveRecord = document.getElementById('btnSaveRecord');
+    const btnDownloadQR = document.getElementById('btnDownloadQR');
+
+    btnGenerate.addEventListener('click', () => {
+        let url = urlInput.value.trim();
+        const validityValue = validitySelect.value;
+
+        if (!url) {
+            alert('من فضلك أدخل رابط أولاً');
+            return;
+        }
+
+        if (!/^https?:\/\//i.test(url)) {
+            url = 'https://' + url;
+        }
+
+        qrcodeContainer.innerHTML = '';
+        new QRCode(qrcodeContainer, {
+            text: url,
+            width: 256,
+            height: 256,
+            correctLevel: QRCode.CorrectLevel.H
+        });
+
+        lastGenerated = {
+            url,
+            validity: validityValue
+        };
+
+        btnSaveRecord.disabled = false;
+        btnDownloadQR.disabled = false;
+    });
+
+    // ----- حفظ صورة الكيو آر -----
+    btnDownloadQR.addEventListener('click', () => {
+        const qrElement = qrcodeContainer.querySelector('canvas, img');
+        if (!qrElement) {
+            alert('لا يوجد كود QR لتحميله.');
+            return;
+        }
+
+        let dataUrl;
+
+        if (qrElement.tagName.toLowerCase() === 'canvas') {
+            dataUrl = qrElement.toDataURL('image/png');
+        } else {
+            dataUrl = qrElement.src;
+        }
+
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = 'qr-code.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+    });
+
+    // ----- تخزين / استرجاع من LocalStorage -----
+    function loadRecords() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (!raw) return [];
+            const data = JSON.parse(raw);
+            if (!Array.isArray(data)) return [];
+            return data;
+        } catch (e) {
+            console.error('خطأ في قراءة البيانات', e);
+            return [];
+        }
+    }
+
+    function saveRecords(records) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    // ----- حفظ سجل جديد -----
+    btnSaveRecord.addEventListener('click', () => {
+        if (!lastGenerated) {
+            alert('قم بتوليد كود أولاً.');
+            return;
+        }
+
+        const records = loadRecords();
+        const now = new Date();
+        const validityValue = lastGenerated.validity;
+
+        let validityDays = null;
+        let validityLabel = 'غير محدد';
+        if (validityValue !== 'infinite') {
+            validityDays = Number(validityValue);
+            validityLabel = validityDays + ' أيام';
+        } else {
+            validityLabel = 'غير منتهٍ';
+        }
+
+        let expiresAt = null;
+        if (validityDays != null && !isNaN(validityDays)) {
+            expiresAt = new Date(now.getTime() + validityDays * 24 * 60 * 60 * 1000).toISOString();
+        }
+
+        const record = {
+            id: Date.now(),
+            url: lastGenerated.url,
+            createdAt: now.toISOString(),
+            validityDays,
+            validityLabel,
+            expiresAt
+        };
+
+        records.push(record);
+        saveRecords(records);
+
+        alert('تم حفظ الكود في السجل بنجاح.');
+        btnSaveRecord.disabled = true;
+    });
+
+    // ----- عرض السجل -----
+    const historyBody = document.getElementById('historyBody');
+
+    function formatDateTime(iso) {
+        const d = new Date(iso);
+        return d.toLocaleString('ar-SA');
+    }
+
+    function renderHistory() {
+        const records = loadRecords();
+        historyBody.innerHTML = '';
+
+        if (records.length === 0) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 6;
+            td.textContent = 'لا توجد أكواد محفوظة حتى الآن.';
+            td.style.color = '#888';
+            historyBody.appendChild(tr);
+            tr.appendChild(td);
+            return;
+        }
+
+        const now = new Date();
+
+        records
+            .slice()
+            .sort((a, b) => b.id - a.id)
+            .forEach(record => {
+                const tr = document.createElement('tr');
+
+                const tdQr = document.createElement('td');
+                const qrDiv = document.createElement('div');
+                qrDiv.style.width = '60px';
+                qrDiv.style.height = '60px';
+                qrDiv.style.margin = '0 auto';
+                new QRCode(qrDiv, {
+                    text: record.url,
+                    width: 60,
+                    height: 60,
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+                tdQr.appendChild(qrDiv);
+
+                const tdUrl = document.createElement('td');
+                const link = document.createElement('a');
+                link.href = record.url;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.textContent = record.url.length > 35 ? record.url.slice(0, 35) + '…' : record.url;
+                link.title = record.url;
+                link.style.fontSize = '11px';
+                tdUrl.appendChild(link);
+
+                const tdDate = document.createElement('td');
+                tdDate.textContent = formatDateTime(record.createdAt);
+
+                const tdValidity = document.createElement('td');
+                const badge = document.createElement('span');
+                badge.className = 'badge';
+                badge.textContent = record.validityLabel || 'غير محدد';
+                tdValidity.appendChild(badge);
+
+                const tdStatus = document.createElement('td');
+                const tag = document.createElement('span');
+                tag.classList.add('tag');
+                let expired = false;
+                if (record.expiresAt) {
+                    const exp = new Date(record.expiresAt);
+                    if (exp.getTime() < now.getTime()) {
+                        expired = true;
+                    }
+                }
+                if (expired) {
+                    tag.classList.add('tag-expired');
+                    tag.textContent = 'منتهي';
+                } else {
+                    tag.classList.add('tag-active');
+                    tag.textContent = 'ساري';
+                }
+                tdStatus.appendChild(tag);
+
+                const tdActions = document.createElement('td');
+
+                const btnOpen = document.createElement('button');
+                btnOpen.textContent = 'فتح الرابط';
+                btnOpen.className = 'btn btn-sm btn-secondary';
+                btnOpen.addEventListener('click', () => {
+                    if (record.expiresAt) {
+                        const exp = new Date(record.expiresAt);
+                        if (exp.getTime() < Date.now()) {
+                            const proceed = confirm('هذا الكود منتهي الصلاحية وفقاً للنظام، هل تريد فتح الرابط رغم ذلك؟');
+                            if (!proceed) return;
+                        }
+                    }
+                    window.open(record.url, '_blank', 'noopener');
+                });
+
+                const btnRegen = document.createElement('button');
+                btnRegen.textContent = 'عرض في صفحة التوليد';
+                btnRegen.className = 'btn btn-sm btn-secondary';
+                btnRegen.style.marginRight = '4px';
+                btnRegen.addEventListener('click', () => {
+                    urlInput.value = record.url;
+                    if (record.validityDays == null) {
+                        validitySelect.value = 'infinite';
+                    } else {
+                        validitySelect.value = String(record.validityDays);
+                    }
+                    tabButtons.forEach(b => {
+                        const pid = b.getAttribute('data-page');
+                        b.classList.toggle('active', pid === 'page-generate');
+                    });
+                    pages.forEach(p => p.classList.toggle('active', p.id === 'page-generate'));
+                    btnGenerate.click();
+                });
+
+                tdActions.appendChild(btnRegen);
+                tdActions.appendChild(btnOpen);
+
+                tr.appendChild(tdQr);
+                tr.appendChild(tdUrl);
+                tr.appendChild(tdDate);
+                tr.appendChild(tdValidity);
+                tr.appendChild(tdStatus);
+                tr.appendChild(tdActions);
+
+                historyBody.appendChild(tr);
+            });
+    }
+
+    // ----- تفريغ السجل -----
+    document.getElementById('btnClearAll').addEventListener('click', () => {
+        if (!confirm('سيتم حذف جميع الأكواد من السجل المحلي، هل أنت متأكد؟')) return;
+        localStorage.removeItem(STORAGE_KEY);
+        renderHistory();
+    });
+
+    // ----- تصدير JSON -----
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+        const records = loadRecords();
+        const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `qr-backup-${dateStr}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    });
+
+    // ----- استيراد JSON -----
+    document.getElementById('btnImportJson').addEventListener('click', () => {
+        const fileInput = document.getElementById('importFile');
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+            alert('من فضلك اختر ملف JSON أولاً.');
+            return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (!Array.isArray(imported)) {
+                    alert('صيغة الملف غير صحيحة. يُفترض أن يحتوي على مصفوفة عناصر.');
+                    return;
+                }
+
+                const current = loadRecords();
+                const ids = new Set(current.map(r => r.id));
+                imported.forEach(rec => {
+                    if (rec && typeof rec === 'object' && !ids.has(rec.id)) {
+                        current.push(rec);
+                    }
+                });
+
+                saveRecords(current);
+                alert('تم استيراد البيانات ودمجها مع السجل الحالي بنجاح.');
+                renderHistory();
+
+            } catch (err) {
+                console.error(err);
+                alert('حدث خطأ أثناء قراءة ملف JSON. تأكد من أن الملف صحيح.');
+            }
+        };
+        reader.readAsText(file, 'utf-8');
+    });
+</script>
+
+</body>
+</html>
